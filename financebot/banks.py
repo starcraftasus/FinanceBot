@@ -81,7 +81,7 @@ def bank_day(value):
 
 
 class TBank:
-    label = "Т-Банк"
+    label = "Т-Бизнес"
     formats = ("pdf", "csv")
 
     def __init__(self, http, allowed, zone, sandbox=False):
@@ -218,7 +218,7 @@ class Sber:
         task = self.http.get(SBER + endpoint, params, deadline=deadline)
         task_id = str(task.get("id", "") if isinstance(task, dict) else task)
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", task_id) or isinstance(task, bool):
-            raise DataError("Банк не вернул идентификатор задачи.")
+            raise DataError("Банк не подтвердил подготовку файла.")
         while time.monotonic() < deadline:
             result = self.http.get(SBER + "/v1/statement/tasks-for-download/" + task_id, deadline=deadline)
             state = result["state"]
@@ -241,7 +241,7 @@ class Sber:
         if not jobs:
             raise DataError("В выбранном периоде нет активных счетов.")
         if len(jobs) > 31:
-            raise DataError("За один раз доступна выписка за 31 счёто-день. Уточните счёт или период.")
+            raise DataError("За раз можно выгрузить до 31 дневной выписки. Выберите меньше счетов или сократите период.")
         output = BytesIO()
         deadline = time.monotonic() + 150
         with ZipFile(output, "w", compression=ZIP_STORED) as archive:
@@ -256,7 +256,7 @@ class Sber:
 
 
 class Alfa:
-    label = "Альфа-Банк · песочница"
+    label = "Альфа-Бизнес"
     formats = ()
 
     def __init__(self, http, allowed):

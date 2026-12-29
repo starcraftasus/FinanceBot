@@ -46,41 +46,81 @@ class DemoTest(unittest.TestCase):
         self.assertIn("закрыт", self.bot.route(3, "home").text)
 
     @patch("requests.sessions.Session.request", side_effect=AssertionError("unexpected network call"))
-    def test_menu_to_pdf_and_csv_never_contacts_external_apis(self, http):
-        path = self.bot.route(1, "home")
-        path = self.bot.route(1, path.buttons[0][1])
-        path = self.bot.route(1, path.buttons[0][1])
-        self.assertIn("39 500.35 RUB", self.bot.route(1, path.buttons[0][1]).text)
-        income = self.bot.route(1, path.buttons[1][1]).text
-        self.assertIn("3 000.50 RUB", income)
-        self.assertIn("30.50 EUR", income)
-        path = self.bot.route(1, path.buttons[2][1])
-        path = self.bot.route(1, path.buttons[-2][1])
-        for fmt, callback in path.buttons[:2]:
+    def test_demo_menu_and_reports_are_offline(self, http):
+        home = self.bot.route(1, "home")
+        org = self.bot.route(1, dict(home.buttons)["ООО «Тест 1»"])
+        self.assertEqual([label for label, _ in org.buttons[-4:]],
+                         ["Т-Бизнес", "СберБизнес", "Альфа-Бизнес", "➕ Добавить банк"])
+        bank = self.bot.route(1, dict(org.buttons)["Т-Бизнес"])
+        accounts = self.bot.route(1, dict(bank.buttons)["📄 Документы банка"])
+        formats = self.bot.route(1, dict(accounts.buttons)["Все счета банка"])
+        for label, callback in formats.buttons[:-1]:
             periods = self.bot.route(1, callback)
-            self.assertEqual(len(periods.buttons), 6)
-            data = self.bot.route(1, periods.buttons[2][1]).document.data
-            if fmt == "PDF":
-                self.assertTrue(data.startswith(b"%PDF-"))
-            else:
-                csv = data.decode("utf-8-sig")
-                self.assertIn("Мастерская Картонная Орбита", csv)
-                self.assertIn(";1500.25;", csv)
-                self.assertIn(";;750.10", csv)
-        self.assertEqual(self.bot.route(1, "help").text, HELP)
+            screen = self.bot.route(1, dict(periods.buttons)["Эта неделя"])
+            self.assertTrue(screen.allow_download)
+            signature = {"PDF": b"%PDF-", "CSV": b"\xef\xbb\xbf", "XLSX": b"PK",
+                         "TXT для 1С · RUB": b"1CClientBankExchange"}[label]
+            self.assertTrue(screen.document.data.startswith(signature))
+        chart = self.bot.route(1, "run:analytics:demo1:tbank:all:week").photo
+        self.assertTrue(chart.data.startswith(b"\x89PNG"))
+        self.assertIn("без генерации OpenAI", self.bot.route(1, "help").text)
+        self.assertIn("изменение", self.bot.route(1, "assistant:week").text)
         http.assert_not_called()
 
-    def test_callback_rechecks_tenant_role_and_account(self):
-        bank = self.bot.route(2, "bank:demo2:demo")
-        self.assertEqual(len(bank.buttons), 3)
-        for action in ("bank:demo1:demo", "incomes:demo1:demo", "file:demo1:demo:all:pdf:week",
-                       "file:demo2:demo:all:csv:week"):
-            self.assertIn("недоступно", self.bot.route(2, action).text)
-        menu = self.bot.route(1, "account:demo1:demo")
-        key = menu.buttons[0][1].split(":")[-1]
-        other_bot = Bot(self.settings, lambda: TODAY)
-        self.assertIn("недоступен", other_bot.route(1, f"file:demo1:demo:{key}:csv:week").text)
-        self.assertIn("недоступно", self.bot.route(1, "file:demo1:demo:all:unsupported:week").text)
+    def test_callback_rechecks_tenant_and_role(self):
+        for action in ("bank:demo1:tbank", "run:analytics:demo1:tbank:all:week",
+                       "run:csv:demo2:tbank:all:week", "format:all:all:all",
+                       "name:new:0", "brand:demo2:new:tbank", "reset:yes"):
+            result = self.bot.route(2, action)
+            self.assertTrue("недоступ" in result.text or "правом выгрузки" in result.text)
+            self.assertIsNone(result.document)
+        self.assertNotIn("📄 Документы банка", dict(self.bot.route(2, "bank:demo2:tbank").buttons))
+        self.settings.grants[3] = {"demo1": "exporter", "demo2": "viewer"}
+        school = self.bot.route(3, "run:csv:all:all:all:week").document.data.decode("utf-8-sig")
+        self.assertIn("ООО «Тест 1»", school)
+        self.assertNotIn("ООО «Тест 2»", school)
+
+    def test_demo_editing_and_reset_are_personal(self):
+        self.settings.grants[3] = {"demo1": "exporter"}
+        add = self.bot.route(1, "addorg")
+        name, action = add.buttons[0]
+        self.assertIn(name, self.bot.route(1, action).text)
+        ws = self.bot.demo.workspace(1)
+        slug = next(key for key in ws.organizations if key != "demo1")
+        rename = self.bot.route(1, f"editorg:{slug}")
+        new, action = rename.buttons[0]
+        self.assertIn(new, self.bot.route(1, action).text)
+        self.assertNotIn(new, self.bot.route(3, "home").text)
+        add = self.bot.route(1, "addbank:demo1")
+        self.bot.route(1, add.buttons[0][1])
+        org = self.bot.route(1, "org:demo1")
+        self.assertIn("Т-Бизнес · подключение 2", dict(org.buttons))
+        _, bank_slug = dict(org.buttons)["Т-Бизнес · подключение 2"].rsplit(":", 1)
+        edit = self.bot.route(1, f"editbank:demo1:{bank_slug}")
+        self.assertIn("СберБизнес", self.bot.route(1, edit.buttons[0][1]).text)
+        confirm = self.bot.route(1, f"remove:demo1:{bank_slug}")
+        self.assertIn("Удалить", dict(confirm.buttons))
+        self.bot.route(1, dict(confirm.buttons)["Удалить"])
+        self.assertEqual(len(ws.organizations["demo1"].banks), 3)
+        confirm = self.bot.route(1, f"remove:{slug}")
+        self.bot.route(1, dict(confirm.buttons)["Удалить"])
+        self.assertNotIn(slug, ws.organizations)
+        self.bot.route(1, "remove:demo1:tbank:yes")
+        reset = self.bot.route(1, "reset")
+        self.bot.route(1, reset.buttons[0][1])
+        self.assertIn("Т-Бизнес", dict(self.bot.route(1, "org:demo1").buttons))
+        self.assertEqual(len(self.settings.organizations["demo1"].banks), 3)
+
+    def test_period_text_is_personal_and_validated(self):
+        self.bot.route(1, "run:xlsx:demo1:sber:all:custom")
+        self.assertIsNone(self.bot.text(2, "01.12.2026 — 30.12.2026"))
+        self.assertIn("формате", self.bot.text(1, "31.11.2026 — 01.12.2026").text)
+        self.assertIn("Выберите даты", self.bot.text(1, "01.01.2026 — 01.12.2026").text)
+        self.assertTrue(self.bot.text(1, "01.12.2026 — 30.12.2026").document.data.startswith(b"PK"))
+        self.assertIsNone(self.bot.text(1, "01.12.2026 — 30.12.2026"))
+        self.bot.route(1, "run:analytics:demo1:all:all:custom")
+        self.bot.route(1, "home")
+        self.assertIsNone(self.bot.text(1, "01.12.2026 — 30.12.2026"))
 
     def test_demo_ignores_live_bank_configuration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -210,14 +250,72 @@ class TransportTest(unittest.TestCase):
         self.telegram.update(self.bot, {"message": {**base, "chat": {"type": "private", "id": 1}}})
         data = self.telegram.api.call_args.args[1]
         self.assertTrue(data["protect_content"])
-        self.assertEqual(data["reply_markup"]["inline_keyboard"][0][0]["callback_data"], "org:demo1")
-        call = {"id": "callback", "data": "file:demo1:demo:all:csv:week", "from": {"id": 2},
+        self.assertEqual(data["reply_markup"]["inline_keyboard"][-2][0]["callback_data"], "org:demo1")
+        self.assertEqual(data["reply_markup"]["inline_keyboard"][-1][0]["style"], "primary")
+        call = {"id": "callback", "data": "run:csv:demo1:tbank:all:week", "from": {"id": 2},
                 "message": {"chat": {"id": 2, "type": "private"}}}
         self.telegram.update(self.bot, {"callback_query": call})
         self.assertIn("закрыт", self.telegram.api.call_args.args[1]["text"])
         call["from"]["id"] = call["message"]["chat"]["id"] = 1
         self.telegram.update(self.bot, {"callback_query": call})
         self.assertEqual(self.telegram.api.call_args.args[0], "sendDocument")
+        self.assertEqual(self.telegram.api.call_args.args[1]["protect_content"], "false")
+
+    def test_transport_sends_each_format_as_a_downloadable_attachment(self):
+        chat = {"id": 1, "type": "private"}
+        for fmt, extension in (("pdf", ".pdf"), ("csv", ".csv"), ("xlsx", ".xlsx"), ("1c", ".txt")):
+            callback = {"id": "download", "data": f"run:{fmt}:demo1:tbank:all:week",
+                        "from": {"id": 1}, "message": {"chat": chat}}
+            self.telegram.update(self.bot, {"callback_query": callback})
+            method, data, files = self.telegram.api.call_args.args
+            self.assertEqual(method, "sendDocument")
+            self.assertEqual(data["protect_content"], "false")
+            filename, payload = files["document"]
+            self.assertTrue(filename.endswith(extension))
+            self.assertGreater(len(payload), 300)
+
+    def test_upload_failure_has_a_user_message(self):
+        from financebot.telegram import TelegramError
+
+        def api(method, *_):
+            if method == "sendDocument":
+                raise TelegramError()
+
+        self.telegram.api.side_effect = api
+        screen = self.bot.route(1, "run:pdf:demo1:tbank:all:week")
+        with self.assertRaises(TelegramError):
+            self.telegram.publish(1, screen)
+        self.assertIn("Не удалось отправить файл", self.telegram.api.call_args.args[1]["text"])
+
+    def test_custom_telegram_dates_deliver_a_document(self):
+        chat = {"id": 1, "type": "private"}
+        self.bot.route(1, "run:xlsx:demo1:all:all:custom")
+        self.telegram.update(self.bot, {"message": {"from": {"id": 1}, "chat": chat,
+                                                    "text": "15.12.2026 — 30.12.2026"}})
+        self.assertEqual(self.telegram.api.call_args.args[0], "sendDocument")
+        self.bot.route(1, "run:analytics:demo1:all:all:custom")
+        self.telegram.update(self.bot, {"message": {"from": {"id": 1}, "chat": chat,
+                                                    "text": "15.12.2026 — 30.12.2026"}})
+        self.assertEqual(self.telegram.api.call_args.args[0], "sendPhoto")
+
+    def test_live_menus_keep_the_existing_bank_export_and_protection(self):
+        from financebot.core import Document
+        from financebot.settings import Organization
+
+        with patch.dict(os.environ, {}, clear=True):
+            settings = load()
+        http = Mock()
+        adapter = TBank(http, {ACCOUNT}, ZoneInfo("UTC"))
+        http.get.return_value = [{"accountNumber": ACCOUNT, "currency": "643", "balance": {"balance": "21.30"}}]
+        settings.demo = False
+        settings.organizations = {"test": Organization("Учебная организация", {"main": adapter})}
+        settings.grants = {1: {"test": "exporter"}}
+        bot = Bot(settings, lambda: TODAY)
+        self.assertIn("Т-Бизнес", dict(bot.route(1, "org:test").buttons))
+        self.assertIn("21,30 RUB", bot.route(1, "balance:test:main").text)
+        with patch.object(adapter, "export", return_value=Document("test.csv", b"fixture")):
+            screen = bot.route(1, "file:test:main:all:csv:week")
+            self.telegram.publish(1, screen)
         self.assertEqual(self.telegram.api.call_args.args[1]["protect_content"], "true")
 
     def test_optional_openai_only_receives_predefined_help_prompt(self):

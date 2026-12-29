@@ -12,6 +12,7 @@ FinanceBot installs dependencies from published packages. The release tree conta
 | cairocffi | BSD-3-Clause |
 | cffi | MIT-0 |
 | pycparser | BSD-3-Clause |
+| XlsxWriter | BSD-2-Clause |
 
 certifi's MPL-2.0 terms apply to the covered files when redistributed. The source of those files and license notices must be available as required by MPL-2.0. Apache-2.0 packages carry their original license and notices. This does not prevent publishing the separate FinanceBot source under MIT after owner approval.
 

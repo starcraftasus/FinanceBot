@@ -38,17 +38,34 @@ class Telegram:
 
     def publish(self, chat, screen):
         chunks = list(chunk_lines(screen.text))
-        markup = {"inline_keyboard": [[{"text": text, "callback_data": value}] for text, value in screen.buttons]}
+        keyboard = []
+        for label, callback in screen.buttons:
+            button = {"text": label, "callback_data": callback}
+            if label.startswith("➕"):
+                button["style"] = "primary"
+            elif label in {"Удалить", "Сбросить мой набор"}:
+                button["style"] = "danger"
+            keyboard.append([button])
+        markup = {"inline_keyboard": keyboard}
         for index, chunk in enumerate(chunks):
             data = {"chat_id": chat, "text": chunk, "protect_content": True,
                     "link_preview_options": {"is_disabled": True}}
             if index == len(chunks) - 1 and screen.buttons:
                 data["reply_markup"] = markup
             self.api("sendMessage", data)
+        if screen.photo:
+            self.api("sendPhoto", {"chat_id": chat}, {"photo": (screen.photo.name, screen.photo.data)})
         if screen.document:
             document = screen.document
-            self.api("sendDocument", {"chat_id": chat, "protect_content": "true"},
-                     {"document": (document.name, document.data)})
+            try:
+                self.api("sendDocument", {"chat_id": chat,
+                                          "protect_content": "false" if screen.allow_download else "true"},
+                         {"document": (document.name, document.data)})
+            except TelegramError:
+                self.api("sendMessage", {"chat_id": chat, "protect_content": True,
+                                         "text": "Не удалось отправить файл. Повторите выгрузку из меню."})
+                raise
+
 
     def update(self, bot, update):
         call = update.get("callback_query")
@@ -72,6 +89,9 @@ class Telegram:
             command = text.split(maxsplit=1)[0].split("@", 1)[0] if text else ""
             action = {"/start": "home", "/help": "help"}.get(command)
             if action is None:
+                screen = bot.text(user, text)
+                if screen is not None:
+                    self.publish(user, screen)
                 return
         self.publish(user, bot.route(user, action))
 

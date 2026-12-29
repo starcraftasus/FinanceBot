@@ -50,11 +50,11 @@ Obtain operator-managed OAuth access and an mTLS certificate. The adapter reads 
 
 [Sber API overview](https://developers.sber.ru/docs/ru/sber-api/start/overview) · [Printed statements](https://developers.sber.ru/docs/ru/sber-api/specifications/statement/statement-print)
 
-## Alfa-Bank / Альфа-Банк
+## Alfa-Business / Альфа-Бизнес
 
-`kind: alfa` targets the Alfa API sandbox only. Obtain a sandbox access token through Alfa ID and a sandbox client certificate. The adapter reads account balances and displays up to ten operations from the first page for the selected account and day.
+`kind: alfa` targets the Alfa API sandbox only. The menu label is «Альфа-Бизнес». Obtain a sandbox access token through Alfa ID and a sandbox client certificate. The adapter reads account balances and displays up to ten operations from the first page for the selected account and day.
 
-`kind: alfa` работает с песочницей Alfa API. Получите access token через тестовый Альфа ID и клиентский сертификат песочницы. Адаптер читает остатки и показывает до десяти операций с первой страницы по выбранному счёту за текущий день.
+Подпись в меню — «Альфа-Бизнес». `kind: alfa` работает только с песочницей Alfa API. Получите access token через тестовый Альфа ID и клиентский сертификат песочницы. Адаптер читает остатки и показывает до десяти операций с первой страницы по выбранному счёту за текущий день.
 
 [Alfa API developer portal](https://developers.alfabank.ru/) · [Alfa API reference](https://alfaapi.github.io/payments/)
 

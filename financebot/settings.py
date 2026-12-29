@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 from zoneinfo import ZoneInfo
 
-from .demo import Demo
+from .demo import BANK_NAMES, Demo
 
 IDENTIFIER = re.compile(r"[a-z][a-z0-9_-]{0,15}")
 
@@ -43,7 +43,9 @@ def load():
     if mode == "demo":
         for index in range(1, 5):
             prefix = "ООО" if index < 4 else "ИП"
-            organizations[f"demo{index}"] = Organization(f"{prefix} «Тест {index}»", {"demo": Demo(index)})
+            organizations[f"demo{index}"] = Organization(f"{prefix} «Тест {index}»", {
+                brand: Demo(index * 10 + offset, brand) for offset, brand in enumerate(BANK_NAMES, 1)
+            })
     else:
         from .banks import create_provider
 

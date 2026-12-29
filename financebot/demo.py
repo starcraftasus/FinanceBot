@@ -1,43 +1,128 @@
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
+from functools import cached_property
+from itertools import accumulate
 
-from .core import Account, Transaction, activity
-from .exports import report
+from .core import Transaction, days
+
+BANK_NAMES = {"tbank": "Т-Бизнес", "sber": "СберБизнес", "alfa": "Альфа-Бизнес"}
+FX = {"tbank": "EUR", "sber": "CNY", "alfa": "USD"}
+MARK = "ДЕМО — НЕ БАНКОВСКИЙ ДОКУМЕНТ"
+HISTORY_DAYS = 180
+EPOCH = date(2020, 1, 1)
+PARTIES = (
+    ("Студия Мятный Маяк", "Оплата эскизов для учебного каталога",
+     "Мастерская Картонная Орбита", "Закупка макетных материалов"),
+    ("Бюро Бумажный Парус", "Оплата серии демонстрационных макетов",
+     "Ателье Лунный Картон", "Оплата печати тестовых образцов"),
+    ("Лаборатория Плюшевый Компас", "Аванс за учебный проект",
+     "Студия Черничный Фонарь", "Аренда декораций для макета"),
+)
 
 
+def money_from_minor(value):
+    return Decimal(value).scaleb(-2)
+
+
+@dataclass(frozen=True)
+class Ledger:
+    seed: int
+    unit: str
+
+    @property
+    def number(self):
+        # The leading zeros deliberately make this a non-routable account number.
+        return f"{self.seed:020d}"
+
+    @property
+    def label(self):
+        return f"{'Расчётный' if self.unit == 'RUB' else 'Валютный'} · ••••{self.number[-4:]} · {self.unit}"
+
+    @cached_property
+    def schedule(self):
+        # Each fixed 28-day cycle uses its account's seed. Amounts are integer minor units.
+        scale = 100 if self.unit == "RUB" else 1
+        result = []
+        for slot in range(28):
+            base = (1350 + (self.seed * 13 + slot * 73) % 3100) * scale
+            if (slot + self.seed) % 3 == 0:
+                result.append((base + 25, base - (73 + slot) * scale))
+            elif (slot + self.seed) % 7 == 0:
+                result.append((0, (110 + slot) * scale))
+            else:
+                result.append((0, 0))
+        return result
+
+    @cached_property
+    def net(self):
+        return tuple(accumulate((credit - debit for credit, debit in self.schedule), initial=0))
+
+    def balance(self, day):
+        cycles, slot = divmod((day - EPOCH).days + 1, len(self.schedule))
+        scale = 100 if self.unit == "RUB" else 1
+        opening = (92_000 + (self.seed * 71) % 310_000) * scale
+        return money_from_minor(opening + cycles * self.net[-1] + self.net[slot])
+
+    def transactions(self, start, end):
+        for day in days(start, end):
+            slot = (day - EPOCH).days % len(self.schedule)
+            credit, debit = self.schedule[slot]
+            buyer, income, vendor, expense = PARTIES[(self.seed + slot) % len(PARTIES)]
+            if credit:
+                yield Transaction(day, self.unit, True, money_from_minor(credit), buyer, income)
+            if debit:
+                yield Transaction(day, self.unit, False, money_from_minor(debit), vendor, expense)
+
+
+@dataclass(frozen=True)
 class Demo:
-    label = "Демо-банк"
-    formats = ("pdf", "csv")
+    seed: int
+    brand: str
+    foreign_unit: str | None = None
 
-    def __init__(self, number):
-        self.number = number
+    @property
+    def label(self):
+        return BANK_NAMES[self.brand]
 
-    def accounts(self, today):
-        return [
-            Account(f"DEMO-{self.number}-A", "RUB", Decimal(32000 + self.number * 7500) + Decimal("0.35")),
-            Account(f"DEMO-{self.number}-B", "EUR", Decimal(900 + self.number * 30) + Decimal("0.20")),
-        ]
+    @property
+    def accounts(self):
+        return (Ledger(self.seed * 2, "RUB"), Ledger(self.seed * 2 + 1, self.foreign_unit or FX[self.brand]))
 
-    def balances(self, accounts, today):
-        return accounts
 
-    def transactions(self, account, start, end):
-        # Invented weekly events generated relative to the selected report date.
-        for offset in range(0, (end - start).days + 1):
-            day = end - timedelta(days=offset)
-            if day.weekday() not in (0, 2, 4) and offset:
-                continue
-            unit = account.currency
-            base = self.number * (1500 if unit == "RUB" else 15)
-            yield Transaction(day, unit, True, Decimal(base) + Decimal("0.25"),
-                              "Студия Мятный Маяк", "Демонстрационная оплата услуг")
-            yield Transaction(day, unit, False, Decimal(base // 2) + Decimal("0.10"),
-                              "Мастерская Картонная Орбита", "Демонстрационная закупка")
+@dataclass(frozen=True)
+class Book:
+    organization: str
+    bank: str
+    ledger: Ledger
 
-    def incomes(self, accounts, start, end):
-        return [row for account in accounts
-                for row in activity(self.transactions(account, start, end), account, start, end)]
 
-    def export(self, accounts, start, end, fmt):
-        rows = [(account, row) for account in accounts for row in self.transactions(account, start, end)]
-        return report(rows, start, end, fmt, "ДЕМО · синтетические данные")
+@dataclass(frozen=True)
+class Flow:
+    opening: Decimal = Decimal(0)
+    incoming: Decimal = Decimal(0)
+    outgoing: Decimal = Decimal(0)
+    closing: Decimal = Decimal(0)
+
+
+def cashflow(book, transactions, start, end):
+    incoming = outgoing = Decimal(0)
+    for row in transactions:
+        if row.credit:
+            incoming += row.amount
+        else:
+            outgoing += row.amount
+    return Flow(book.ledger.balance(date.fromordinal(start.toordinal() - 1)),
+                incoming, outgoing, book.ledger.balance(end))
+
+
+
+def summary(books, start, end):
+    result = {}
+    for book in books:
+        unit = book.ledger.unit
+        flow = cashflow(book, book.ledger.transactions(start, end), start, end)
+        previous = result.get(unit, Flow())
+        result[unit] = Flow(previous.opening + flow.opening, previous.incoming + flow.incoming,
+                            previous.outgoing + flow.outgoing, previous.closing + flow.closing)
+    return dict(sorted(result.items()))

@@ -25,14 +25,22 @@ python3.12 -m venv .venv
 python -m pip install --require-hashes -r requirements.txt
 python -m pip check
 python -m financebot demo
-python -m financebot demo-export --organization demo2 --period month --format pdf --output demo.pdf
-python -m financebot demo-export --organization demo4 --period week --format csv --output demo.csv
+python -m financebot demo-export --organization demo2 --bank tbank --period week --format pdf --output demo.pdf
+python -m financebot demo-export --organization all --period history --format csv --output demo.csv
+python -m financebot demo-export --organization all --period history --format xlsx --output demo.xlsx
+python -m financebot demo-export --organization demo1 --period month --format 1c --output demo-1c.txt
 python -m unittest discover -s tests -v
 ```
 
-Add `--date YYYY-MM-DD` to reproduce a demo period. The export path must be new. Files are created with owner-only permissions on Linux.
+Add `--date YYYY-MM-DD` to reproduce a demo period. `--period history` selects 90 days. Set both `--start` and `--end` in ISO format for a custom range within the last 180 days. Use `--account rub` or `--account fx` together with one organization and bank to choose a single account. `--organization all` exports all demo organizations. The export path must be new. Files are created with owner-only permissions on Linux.
 
-Добавьте `--date YYYY-MM-DD` для воспроизводимого периода. Файл создаётся по новому пути с правами только для владельца в Linux.
+Добавьте `--date ГГГГ-ММ-ДД` для воспроизводимого периода. `--period history` выбирает 90 дней. Для произвольного периода в пределах последних 180 дней передайте `--start` и `--end` в формате ISO. Для отдельного счёта укажите организацию, банк и `--account rub` или `--account fx`. `--organization all` выгружает все демо-организации. Файл создаётся по новому пути с правами только для владельца в Linux.
+
+PDF shows a demo banner on each page. CSV uses UTF-8 with BOM and semicolons. XLSX has separate summary and transactions sheets. 1C TXT uses Windows-1251 and 1CClientBankExchange 1.03, with RUB account sections and fictional, non-routable bank details. Actual import depends on the 1C configuration and was not tested. PDFs over 4,000 operations can be exported as CSV or XLSX, or split into shorter periods.
+
+PDF помечен на каждой странице. CSV использует UTF-8 с BOM и разделитель «точка с запятой». В XLSX остатки и операции находятся на разных листах. TXT для 1С использует Windows-1251 и формат 1CClientBankExchange 1.03 с рублёвыми счетами и вымышленными реквизитами, непригодными для расчётов. Импорт в установленную 1С не проверялся. Если в PDF больше 4 000 операций, выберите CSV или XLSX либо сократите период.
+
+[Стандарт файлового обмена 1С](https://v8.1c.ru/tekhnologii-obmena-dannymi-i-integratsiya/standarty-i-formaty/standart-obmena-s-sistemami-klient-banka/formaty-obmena/)
 
 ## Telegram
 
@@ -58,9 +66,9 @@ Put this JSON in `private/settings.json`. Replace the placeholder key with your 
 }
 ```
 
-A `viewer` sees balances and recent activity. An `exporter` can additionally download reports. Each grant applies to one organization. Configure only the grants each user needs. Changes to settings require restarting this FinanceBot worker. Old account buttons should be reopened after restart.
+A `viewer` sees balances and recent activity. An `exporter` can additionally download reports. Each grant applies to one organization. Configure only the grants each user needs. Changes to settings require restarting this FinanceBot worker. Reopen account menus after restart. Demo edits are private, in memory, and reset on restart. A demo exporter can add personal organizations. Reset restores only the demo organizations allowed by their configured grants.
 
-`viewer` видит остатки и операции. `exporter` дополнительно скачивает выписки. Каждое разрешение действует для одной организации. После правок перезапустите этот экземпляр FinanceBot и откройте меню счетов заново.
+`viewer` видит остатки и операции. `exporter` дополнительно скачивает выписки. Каждое разрешение действует для одной организации. После правок конфигурации перезапустите этот экземпляр FinanceBot и откройте меню счетов заново. Изменения демо хранятся в памяти отдельно для каждого пользователя и сбрасываются при перезапуске. Пользователь с правом выгрузки может добавить личные демо-организации. Сброс восстанавливает только исходные организации, разрешённые его настройками.
 
 For Docker, set `FINANCEBOT_UID` and `FINANCEBOT_GID` in a local `.env` from `id -u` and `id -g` so the non-root bot can read the mounted private files. Start the bot and send `/start` in a private chat. Local Python uses the second command instead.
 
@@ -76,7 +84,7 @@ FINANCEBOT_CONFIG=private/settings.json TELEGRAM_TOKEN_FILE=private/telegram.tok
 
 ## Optional OpenAI help / Справка OpenAI
 
-Set `OPENAI_API_KEY_FILE` to a protected file containing an API key and `OPENAI_MODEL` to an available model in your OpenAI project. Use container paths such as `/run/financebot/openai.token` with Compose. The Help button uses a fixed educational prompt and sets `store: false`. User text, identities, organizations and financial data stay out of the OpenAI request. The offline CLI always uses local help.
+Set `OPENAI_API_KEY_FILE` to a protected file containing an API key and `OPENAI_MODEL` to an available model in your OpenAI project. Use container paths such as `/run/financebot/openai.token` with Compose. The optional OpenAI help button uses a fixed educational prompt and sets `store: false`. User text, identities, organizations and financial data stay out of the OpenAI request. The offline CLI always uses local help.
 
 Укажите файл ключа в `OPENAI_API_KEY_FILE` и доступную модель своего проекта в `OPENAI_MODEL`. Для Compose используйте путь внутри контейнера. Кнопка справки отправляет фиксированный учебный запрос с `store: false`. Тексты пользователя, идентификаторы, сведения об организациях и финансовые данные в запрос не попадают. Автономное демо всегда использует локальную справку.
 

@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from datetime import datetime
 from decimal import InvalidOperation
 from hashlib import blake2s
@@ -7,18 +6,13 @@ import re
 import secrets
 
 from .banks import Alfa
-from .core import DataError, Document, PERIODS, bounds, money, sums
+from .core import DataError, PERIODS, bounds, sums
+from .demo_ui import DemoUI
 from .exports import FORMATS
 from .help import explanation
+from .screen import Screen, display_money as money
 
 ERROR = "Не удалось получить полный результат. Проверьте подключение или повторите позже."
-
-
-@dataclass(frozen=True)
-class Screen:
-    text: str
-    buttons: tuple[tuple[str, str], ...] = ()
-    document: Document | None = None
 
 
 def account_label(account):
@@ -48,35 +42,40 @@ class Bot:
         self.settings = settings
         self.button_key = secrets.token_bytes(32)
         self.clock = clock or (lambda: datetime.now(settings.zone).date())
+        self.demo = DemoUI(settings, self.clock) if settings.demo else None
+
+    def text(self, user, text):
+        return self.demo.text(user, text) if self.demo else None
 
     def route(self, user, action):
+        if self.demo:
+            return self.demo.route(user, action)
         roles = self.settings.grants.get(user, {})
         if not roles:
             return Screen("Доступ закрыт. Обратитесь к администратору.")
         if action == "home":
-            heading = "FinanceBot · DEMO\nСинтетические данные" if self.settings.demo else "FinanceBot"
-            return Screen(heading + "\n\nВыберите организацию", tuple(
+            return Screen("FinanceBot\n\nВыберите организацию", tuple(
                 (organization.name, f"org:{slug}")
                 for slug, organization in self.settings.organizations.items() if slug in roles
-            ) + (("Справка", "help"),))
+            ) + (("Справка по FinanceBot", "help"),))
         if action == "help":
             return Screen(explanation(self.settings.openai_file, self.settings.openai_model),
-                          (("К организациям", "home"),))
+                          (("‹ К организациям", "home"),))
         parts = action.split(":")
         if len(parts) < 2 or parts[1] not in roles:
-            return Screen("Действие недоступно.", (("К организациям", "home"),))
+            return Screen("Действие недоступно.", (("‹ К организациям", "home"),))
         operation, slug = parts[:2]
         organization = self.settings.organizations[slug]
         if operation == "org" and len(parts) == 2:
             return Screen(organization.name + "\n\nВыберите банк",
                           tuple((bank.label, f"bank:{slug}:{code}") for code, bank in organization.banks.items())
-                          + (("К организациям", "home"),))
+                          + (("‹ К организациям", "home"),))
         if len(parts) < 3 or parts[2] not in organization.banks:
-            return Screen("Действие недоступно.", (("К организациям", "home"),))
+            return Screen("Действие недоступно.", (("‹ К организациям", "home"),))
         code = parts[2]
         provider = organization.banks[code]
         target = f"{slug}:{code}"
-        back = (("В меню банка", f"bank:{target}"),)
+        back = (("‹ К разделам банка", f"bank:{target}"),)
         header = f"{organization.name} · {provider.label}\n"
         exporter = roles[slug] == "exporter"
         try:
@@ -93,15 +92,16 @@ class Bot:
 
     def bank_screen(self, operation, args, provider, target, header, back, exporter):
         if operation == "bank" and not args:
-            rows = [("Баланс", f"balance:{target}")]
+            rows = [("💳 Баланс", f"balance:{target}")]
             if isinstance(provider, Alfa):
                 rows.append(("Операции за сегодня", f"recent:{target}"))
             else:
                 rows.append(("Поступления за неделю", f"incomes:{target}"))
             if exporter and provider.formats:
-                rows.append(("Выгрузить выписку", f"account:{target}"))
-            rows.append(("К банкам", "org:" + target.split(":")[0]))
-            return Screen(header + "\nВыберите раздел", tuple(rows))
+                rows.append(("📄 Скачать выписку", f"account:{target}"))
+            rows.append(("‹ К банкам", "org:" + target.split(":")[0]))
+            subtitle = "Песочница Альфа-Банка\n\n" if isinstance(provider, Alfa) else "\n"
+            return Screen(header + subtitle + "Выберите раздел", tuple(rows))
 
         if operation in {"balance", "incomes", "recent"} and not args:
             if isinstance(provider, Alfa) != (operation == "recent") and operation != "balance":
@@ -150,14 +150,14 @@ class Bot:
                 return Screen("Действие недоступно.", back)
             return Screen(header + "\nВыберите формат", tuple(
                 (FORMATS[fmt], f"period:{target}:{selected}:{fmt}") for fmt in provider.formats
-            ) + (("К счетам", f"account:{target}"),))
+            ) + (("‹ К счетам", f"account:{target}"),))
         if operation == "period" and len(args) == 2 and args[1] in provider.formats:
             selected, fmt = args
             if selected != "all" and not re.fullmatch(r"[a-f0-9]{10}", selected):
                 return Screen("Действие недоступно.", back)
             return Screen(header + "\nВыберите период", tuple(
                 (label, f"file:{target}:{selected}:{fmt}:{period}") for period, label in PERIODS.items()
-            ) + (("К форматам", f"fmt:{target}:{selected}"),))
+            ) + (("‹ К форматам", f"fmt:{target}:{selected}"),))
         if operation == "file" and len(args) == 3 and args[1] in provider.formats and args[2] in PERIODS:
             selected, fmt, period = args
             today = self.clock()

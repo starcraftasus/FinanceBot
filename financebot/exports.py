@@ -25,12 +25,34 @@ def report(rows, start, end, fmt, label):
                              cell(row.purpose), row.amount if row.credit else "",
                              "" if row.credit else row.amount])
         return Document("transactions.csv", output.getvalue().encode("utf-8-sig"))
+    def lines():
+        yield "Отчёт по операциям · " + label
+        yield f"{start:%d.%m.%Y} — {end:%d.%m.%Y}"
+        for credit, heading in ((True, "Поступления"), (False, "Расходы")):
+            totals = sums((row.currency, row.amount) for _, row in rows if row.credit == credit)
+            yield heading + " · " + (", ".join(f"{money(value)} {unit}" for unit, value in totals.items()) or "—")
+        for account, row in rows:
+            sign = "+" if row.credit else "−"
+            yield f"{row.day:%d.%m.%Y} · ••••{account.number[-4:]} · {sign}{money(row.amount)} {row.currency}"
+            yield f"{row.party[:240]} · {row.purpose[:500]}"
+    return Document("transactions.pdf", pdf_report(lines()))
+
+
+def pdf_report(lines, banner=None):
     output = BytesIO()
     surface = cairo.PDFSurface(output, 595.28, 841.89)
     context = cairo.Context(surface)
     context.select_font_face("DejaVu Sans")
     context.set_font_size(10)
-    y = 44
+    def page_header():
+        if banner:
+            context.set_source_rgb(0.52, 0.18, 0.13)
+            context.move_to(40, 35)
+            context.show_text(banner)
+        context.set_source_rgb(0.1, 0.16, 0.14)
+        return 58 if banner else 44
+
+    y = page_header()
 
     def line(value):
         nonlocal y
@@ -46,20 +68,16 @@ def report(rows, start, end, fmt, label):
                         end = space
                 if y > 800:
                     context.show_page()
-                    y = 44
+                    y = page_header()
                 context.move_to(40, y)
                 context.show_text(part[:end])
                 y += 14
                 part = part[end:].lstrip()
 
-    line("Отчёт по операциям · " + label)
-    line(f"{start:%d.%m.%Y} — {end:%d.%m.%Y}")
-    for credit, heading in ((True, "Поступления"), (False, "Расходы")):
-        totals = sums((row.currency, row.amount) for _, row in rows if row.credit == credit)
-        line(heading + " · " + (", ".join(f"{money(value)} {unit}" for unit, value in totals.items()) or "—"))
-    for account, row in rows:
-        sign = "+" if row.credit else "−"
-        line(f"{row.day:%d.%m.%Y} · ••••{account.number[-4:]} · {sign}{money(row.amount)} {row.currency}")
-        line(f"{row.party[:240]} · {row.purpose[:500]}")
+    for value in lines:
+        if value:
+            line(value)
+        else:
+            y += 14
     surface.finish()
-    return Document("transactions.pdf", output.getvalue())
+    return output.getvalue()

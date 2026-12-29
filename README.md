@@ -2,35 +2,43 @@
 
 Open Source Financial Assistant · v1.0.0 release candidate
 
-FinanceBot is a self-hosted Telegram assistant for viewing bank balances, weekly incoming payments, and transaction reports. The Telegram interface is in Russian. The offline demo runs with synthetic data for four organizations and needs no accounts, credentials, or network.
+FinanceBot is a self-hosted Telegram assistant for bank balances and cash movement. The Russian-language demo runs offline with synthetic data.
 
 [Русский](README.ru.md) · [Installation](docs/install.md) · [Bank integrations](docs/banks.md) · [Security](SECURITY.md)
 
-## Try the demo
+## Demo
+
+Four fictional organizations each have three bank connections named Т-Бизнес, СберБизнес and Альфа-Бизнес. Each connection has its own 180-day transaction history, a RUB account and a foreign-currency account. Balances, turnover and reports use the same ledger. Totals are shown separately by currency.
+
+- **Analytics.** View balances, compare organizations, and view incoming and outgoing cash and chart daily balances over a selected period.
+- **Documents.** Download PDF, CSV, XLSX and RUB-only 1C exchange TXT for one account, one bank, one organization or all organizations you can export. Demo documents are marked «ДЕМО — НЕ БАНКОВСКИЙ ДОКУМЕНТ» (demo, not a bank document).
+- **Customization.** Users with export grants can add, rename and remove demo organizations and banks, and reset their own demo workspace. Edits last until the bot restarts.
+- **AI assistant.** Scripted answers explain synthetic balances and week-to-date activity. Core features run without OpenAI.
 
 ```sh
 docker compose build demo
 docker compose run --rm demo
 ```
 
-With a local Python 3.12 installation and Cairo, run `python -m financebot demo` after installing the locked dependencies. The CLI can also write synthetic PDF and CSV reports. See [installation and examples](docs/install.md).
+Run `python -m financebot demo` for the local preview after installing dependencies. [Installation and document export examples](docs/install.md)
+
+## Demo screens
+
+These local previews use the bot's text, buttons and charts.
 
 <table><tr>
-<td><img src="docs/demo-menu.png" width="370" alt="Offline demo showing the four synthetic organizations"></td>
-<td><img src="docs/demo-income.png" width="370" alt="Offline demo showing incoming payments split by currency"></td>
+<td><img src="docs/demo-menu.png" width="370" alt="Total balances and organization list"></td>
+<td><img src="docs/demo-income.png" width="370" alt="Cash flow and charts split by currency"></td>
 </tr></table>
 
-The images show the actual bot menu and report content rendered locally with synthetic data.
+[Organization](docs/demo-organization.png) · [Bank](docs/demo-bank.png) · [Accounts](docs/demo-balance.png) · [Operations](docs/demo-operations.png) · [Comparison](docs/demo-compare.png) · [Formats](docs/demo-documents.png) · [Periods](docs/demo-period.png) · [Assistant](docs/demo-assistant.png) · [Add a bank](docs/demo-edit.png)
 
-## Features
+## Real integrations
 
-| Source | Balances | Activity | Reports |
-| --- | --- | --- | --- |
-| Demo | By account and currency | Weekly incoming payments | Synthetic PDF and CSV |
-| T-Bank Business | By account and currency | Weekly incoming payments | Local PDF and CSV |
-| SberBusiness | By account and currency | Daily and weekly incoming totals | Bank-issued PDF and 1C, plus ZIP for multiple files |
-| Alfa-Bank sandbox | By account and currency | Up to ten of today's operations from the first page | Via Telegram messages |
+| Source | Supported operations |
+| --- | --- |
+| T-Business | Account balances, weekly incoming payments, local PDF and CSV reports |
+| SberBusiness | Account balances, daily and weekly incoming payments, bank-issued PDF and 1C |
+| Alfa-Business | Alfa-Bank sandbox only. Balances and up to ten operations from today's first page |
 
-Reports support account selection and calendar periods. Bank-specific limits are in the [integration guide](docs/banks.md). Your Telegram bot runs in private chats with organization-level grants for viewing and exporting. Optional OpenAI help explains report terminology from a fixed prompt. The help falls back to local text.
-
-See [LICENSE](LICENSE) for release-candidate licensing status and [third-party notices](docs/third-party.md) for runtime components.
+Telegram uses private chats and checks the user's grant for each organization. See [LICENSE](LICENSE) for release-candidate licensing and [third-party notices](docs/third-party.md) for runtime components.

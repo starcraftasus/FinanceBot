@@ -1,0 +1,34 @@
+x-runtime: &runtime
+  image: financebot:1.0.0
+  build: .
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: [/tmp:size=64m,mode=1777]
+  pids_limit: 64
+
+services:
+  demo:
+    <<: *runtime
+    network_mode: none
+    command: [demo]
+
+  bot:
+    <<: *runtime
+    profiles: [telegram]
+    user: "${FINANCEBOT_UID:-1000}:${FINANCEBOT_GID:-1000}"
+    environment:
+      FINANCEBOT_MODE: "${FINANCEBOT_MODE:-demo}"
+      FINANCEBOT_CONFIG: /run/financebot/settings.json
+      TELEGRAM_TOKEN_FILE: /run/financebot/telegram.token
+      OPENAI_API_KEY_FILE: "${OPENAI_API_KEY_FILE:-}"
+      OPENAI_MODEL: "${OPENAI_MODEL:-}"
+    volumes:
+      - type: bind
+        source: ./private
+        target: /run/financebot
+        read_only: true
+        bind:
+          create_host_path: false
+    command: [bot]

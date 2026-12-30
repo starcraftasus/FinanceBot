@@ -18,6 +18,8 @@ __pycache__/
 *.log
 *.pdf
 *.csv
+!/docs/examples/financebot-demo.pdf
+!/docs/examples/financebot-demo.csv
 *.zip
 *.bak
 *.backup*

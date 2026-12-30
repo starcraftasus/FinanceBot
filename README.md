@@ -6,7 +6,7 @@
 
 [Русский](README.ru.md) · [Installation and operations](docs/install.md) · [Bank APIs](docs/banks.md) · [Security](SECURITY.md)
 
-[Who it helps](#who-it-helps) · [Features](#features) · [Bank integrations](#bank-integrations) · [Try the demo](#try-financebot-without-bank-credentials) · [Privacy](#privacy-and-access-control) · [Configuration](#configuration-and-architecture) · [Community](#community-and-licensing)
+[Who it helps](#who-it-helps) · [Features](#features) · [Bank integrations](#bank-integrations) · [Try the demo](#try-financebot-without-bank-credentials) · [Privacy](#privacy-and-access-control) · [Configuration](#configuration-and-architecture) · [Community](#community-and-licensing) · [From the author](#from-the-author)
 
 **Business banking data for accounting in Telegram.** FinanceBot saves time on routine collection of bank information for bookkeeping, financial monitoring, and document workflows. It brings authorized accounts from several banks and organizations into one private chat, where your team can check balances and incoming payments and retrieve statements or reports.
 
@@ -71,7 +71,7 @@ The demo contains four fictional organizations, each with three connections and 
 
 </details>
 
-[Access configuration example](docs/media/access.png) · [Bank connection configuration example](docs/media/settings.png)
+[Access configuration example](docs/media/access.png) · [Bank connection configuration example](docs/media/settings.png) · [Sample documents](docs/examples/README.md)
 
 The previews use synthetic data. Administrators manage permissions and real bank connections through configuration.
 
@@ -135,3 +135,17 @@ Use synthetic examples when proposing improvements or reporting bugs. After publ
 **Ideas for discussion.** Additional adapters and accounting export formats, consolidated analytics for real connections, and import validation against more 1C configurations. These are future ideas outside the current release candidate.
 
 **License.** FinanceBot is a v1.0.0 release candidate. MIT is proposed for the project source, pending approval from the copyright holder. [License status](LICENSE) · [Third-party notices](docs/third-party.md)
+
+### From the author
+
+I believe good tools should be available to everyone.
+
+I created FinanceBot to make the day-to-day work of accountants and finance professionals easier by cutting down on routine tasks.
+
+I decided to make this project open and free so everyone can use it, adapt it to their needs, and contribute to its development.
+
+If FinanceBot saves someone even a few hours of work, it will have been worth building.
+
+Use it, make it better, and share your ideas.
+
+Best regards, Alexey.

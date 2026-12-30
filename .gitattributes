@@ -1,0 +1,3 @@
+# Preserve the exact encoding and CRLF used by the exported sample files.
+docs/examples/financebot-demo.csv -text whitespace=cr-at-eol
+docs/examples/financebot-demo-1c.txt -text whitespace=cr-at-eol

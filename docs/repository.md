@@ -1,10 +1,14 @@
 # GitHub repository presentation / Оформление репозитория
 
+## Repository / Репозиторий
+
+`FinanceBot`
+
 ## Description / Описание
 
-**EN** · Self-hosted Telegram assistant for accounting teams. View balances, monitor incoming payments, and retrieve bank statements through authorized official bank APIs.
+FinanceBot — открытый финансовый помощник для бухгалтеров. Банковские данные, балансы, выписки и аналитика в Telegram.
 
-**RU** · Банковские данные для бухгалтерии в Telegram. Остатки, финансовый мониторинг и банковские выписки через официальные API с разрешения владельцев счетов.
+The English text for the repository page is available in [README.md](../README.md).
 
 ## Tagline / Слоган
 
@@ -14,6 +18,6 @@
 
 ## Topics
 
-`accounting` · `financial-monitoring` · `bank-statements` · `telegram-bot` · `bank-api` · `self-hosted` · `python`
+`python` · `telegram-bot` · `finance` · `accounting` · `banking-api` · `fintech` · `open-source` · `self-hosted` · `financial-analytics` · `automation` · `docker`
 
 [Logo / Логотип](media/logo.png) · [English banner](media/banner-en.png) · [Русский баннер](media/banner-ru.png)

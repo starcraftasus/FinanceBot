@@ -1,0 +1,10 @@
+-c requirements.txt
+bandit==1.9.4
+defusedxml==0.7.1
+mypy==2.5.0
+pip-audit==2.10.1
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8
+types-defusedxml==0.7.0.20261226
+types-requests==2.33.0.20261030

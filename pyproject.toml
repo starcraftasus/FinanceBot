@@ -1,0 +1,35 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 79
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "D", "UP", "B", "N", "ANN", "RUF100"]
+
+[tool.ruff.lint.pycodestyle]
+max-doc-length = 72
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["financebot", "tests"]
+
+# Эти библиотеки не поставляют py.typed или stubs.
+[[tool.mypy.overrides]]
+module = ["cairocffi", "xlsxwriter"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers --cov=financebot --cov-report=term-missing"
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
+fail_under = 83

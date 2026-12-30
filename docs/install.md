@@ -29,7 +29,6 @@ python -m financebot demo-export --organization demo2 --bank tbank --period week
 python -m financebot demo-export --organization all --period history --format csv --output demo.csv
 python -m financebot demo-export --organization all --period history --format xlsx --output demo.xlsx
 python -m financebot demo-export --organization demo1 --period month --format 1c --output demo-1c.txt
-python -m unittest discover -s tests -v
 ```
 
 Add `--date YYYY-MM-DD` to reproduce a demo period. `--period history` selects 90 days. Set both `--start` and `--end` in ISO format for a custom range within the last 180 days. Use `--account rub` or `--account fx` together with one organization and bank to choose a single account. `--organization all` exports all demo organizations. The export path must be new. Files are created with owner-only permissions on Linux.
@@ -41,6 +40,12 @@ PDF shows a demo banner on each page. CSV uses UTF-8 with BOM and semicolons. XL
 PDF помечен на каждой странице. CSV использует UTF-8 с BOM и разделитель «точка с запятой». В XLSX остатки и операции находятся на разных листах. TXT для 1С использует Windows-1251 и формат 1CClientBankExchange 1.03 с рублёвыми счетами и вымышленными реквизитами, непригодными для расчётов. Импорт в установленную 1С не проверялся. Если в PDF больше 4 000 операций, выберите CSV или XLSX либо сократите период.
 
 [Стандарт файлового обмена 1С](https://v8.1c.ru/tekhnologii-obmena-dannymi-i-integratsiya/standarty-i-formaty/standart-obmena-s-sistemami-klient-banka/)
+
+## Development checks / Проверки для разработки
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) for installing the locked development dependencies and running lint, type, security and coverage checks locally.
+
+Установка зафиксированных зависимостей разработки и команды Ruff, mypy, Bandit, pytest и Gitleaks приведены в [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Telegram
 

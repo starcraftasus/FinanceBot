@@ -138,14 +138,18 @@ Use synthetic examples when proposing improvements or reporting bugs. After publ
 
 ### From the author
 
-I believe good tools should be available to everyone.
+FinanceBot is my first independent project as I learn programming and software development.
 
-I created FinanceBot to make the day-to-day work of accountants and finance professionals easier by cutting down on routine tasks.
+Working on it gave me a chance to put what I’d learned into practice, explore modern technologies, and build a tool that can make a real difference for people.
 
-I decided to make this project open and free so everyone can use it, adapt it to their needs, and contribute to its development.
+I believe good tools should be available to everyone. That’s why I decided to make FinanceBot open source and free to use.
+
+I welcome constructive feedback, ideas for improving the project, and contributions from the developer community.
 
 If FinanceBot saves someone even a few hours of work, it will have been worth building.
 
-Use it, make it better, and share your ideas.
+To me, this project is more than code. It’s my first important step in my professional development.
+
+Thank you to everyone who takes an interest in the project!
 
 Best regards, Alexey.

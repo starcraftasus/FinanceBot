@@ -58,6 +58,6 @@ Obtain operator-managed OAuth access and an mTLS certificate. The adapter reads 
 
 [Alfa API and onboarding](https://alfabank.ru/sme/alfaapi/) · [Alfa API reference](https://alfaapi.github.io/payments/)
 
-Bank connections require independently authorized test accounts and credentials for an end-to-end live check. The release-candidate tests use synthetic contract fixtures.
+Bank connections require independently authorized test accounts and credentials for an end-to-end live check. The automated tests use synthetic contract fixtures.
 
-Для сквозной проверки с банками нужны отдельно разрешённые тестовые счета и ключи. Тесты кандидата на релиз используют синтетические ответы по контрактам API.
+Для сквозной проверки с банками нужны отдельно разрешённые тестовые счета и ключи. Автоматические тесты используют синтетические ответы по контрактам API.

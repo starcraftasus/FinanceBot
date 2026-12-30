@@ -2,7 +2,7 @@
 
 ![FinanceBot. Business banking data for accounting in Telegram](docs/media/banner-en.png)
 
-![Linux · Python 3.12 · Docker Compose · offline demo · v1.0.0 RC](docs/media/badges.png)
+![Linux · Python 3.12 · Docker Compose · offline demo · v1.0.0](docs/media/badges.png)
 
 [Русский](README.ru.md) · [Installation and operations](docs/install.md) · [Bank APIs](docs/banks.md) · [Security](SECURITY.md)
 
@@ -45,7 +45,7 @@ FinanceBot runs on your server and accesses official bank APIs with the account 
 | SberBusiness | Daily closing balances, daily and week-to-date incoming totals, bank-issued PDF and 1C files | Production endpoint with OAuth and an mTLS client certificate |
 | Alfa-Business | Account balances and up to ten transactions from the first page for the selected account today | Alfa-Bank sandbox only, with no statement downloads |
 
-API contracts are tested with synthetic responses. End-to-end verification for each adapter requires independently authorized test accounts and credentials.
+Automated tests use synthetic responses. End-to-end checks against bank APIs, Telegram, and OpenAI with live credentials are still pending. Import into an installed 1C instance is also unverified.
 
 [Setup, limits, and official bank documentation](docs/banks.md) · [Adapter source](financebot/banks.py)
 
@@ -130,11 +130,11 @@ The Python application separates Telegram transport, access checks, bank data, a
 
 FinanceBot was developed to simplify collecting bank information for accounting and finance teams. AI tools assisted with code, tests, documentation, and visual assets.
 
-Use synthetic examples when proposing improvements or reporting bugs. After publication, GitHub Issues and pull requests will provide a place to contribute, and a GitHub star can help others discover the project. Report vulnerabilities through a private channel. [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+Use synthetic examples when proposing improvements or reporting bugs. Use GitHub Issues and pull requests to contribute. A GitHub star can help others discover the project. Report vulnerabilities through a private channel. [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-**Ideas for discussion.** Additional adapters and accounting export formats, consolidated analytics for real connections, and import validation against more 1C configurations. These are future ideas outside the current release candidate.
+**Ideas for discussion.** Additional adapters and accounting export formats, consolidated analytics for real connections, and import validation against more 1C configurations. These ideas are for discussion after v1.0.0.
 
-**License.** FinanceBot is a v1.0.0 release candidate. MIT is proposed for the project source, pending approval from the copyright holder. [License status](LICENSE) · [Third-party notices](docs/third-party.md)
+**License.** The FinanceBot v1.0.0 source code is available under the MIT license. [License text](LICENSE) · [Third-party notices](docs/third-party.md)
 
 ### From the author
 

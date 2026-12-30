@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0 (release candidate)
+## v1.0.0
 
 - Expanded the offline demo to twelve bank connections across four organizations, with 180 days of reconciled synthetic transactions per connection.
 - Added private demo editing and reset, cash-flow comparisons and charts, scripted assistant answers, and tagged PDF, CSV, XLSX and 1C exchange downloads.

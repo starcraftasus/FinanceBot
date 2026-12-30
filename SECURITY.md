@@ -2,7 +2,7 @@
 
 ## Reporting
 
-Use GitHub's private vulnerability reporting for this repository once it is published. For a private installation, contact its maintainer through an existing private channel. Include the version, affected component, and steps using synthetic data. Keep credentials, account numbers, Telegram IDs and financial records out of reports and issue threads.
+Use GitHub's private vulnerability reporting when it is available for this repository. For a private installation, contact its maintainer through an existing private channel. Include the version, affected component, and steps using synthetic data. Keep credentials, account numbers, Telegram IDs and financial records out of reports and issue threads.
 
 ## Banking data and document workflows / Банковские данные и документооборот
 
